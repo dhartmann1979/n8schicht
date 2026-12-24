@@ -11,9 +11,10 @@ Inhalte und tiptoi-Stift bequem verwalten, auf **Android**, **Linux** und **macO
 </p>
 
 - **Katalog** mit Vorschaubildern, Beschreibung und Reinhören; einzeln oder alles auf einmal auswählen
+- **Neues Buch?** Mit dem Stift antippen, anstecken, fertig: Die App lädt es von selbst
 - **Mein Stift** mit Platz, Kenndaten, Aktualisieren, Sichern, Löschen und Firmware
 - **Selbst machen**: aus eigener Musik wird ein Album mit druckbarem Steuerbogen
-- **Autoupdate** über GitHub und **Berechtigungscheck** mit Reparatur
+- **Autoupdate** über GitHub und **Berechtigungscheck** mit Reparatur, Zwischenspeicher in verschlüsseltem **SQLite**
 
 ![Tablet und Rechner](docs/bilder/tablet-quer.png)
 
@@ -39,4 +40,4 @@ Ein Release startest du unter [*Actions › TTAlternativ Release*](https://githu
 
 ## Rechtliches
 
-Inoffizielles, privates Projekt ohne Verbindung zu Ravensburger. „tiptoi“ ist eine Marke der Ravensburger AG; Produktbilder in den Bildschirmfotos gehören dem Verlag. Dieses Repository enthält keine Audiodateien und keine Firmware. Lizenz: GPL-3.0 (siehe Hauptordner). Format und Punktmuster nach [tttool](https://github.com/entropia/tip-toi-reveng) (MIT), Schriften Exo 2 und IBM Plex Sans (OFL). [Impressum](../IMPRESSUM.md)
+Inoffizielles, privates Projekt ohne Verbindung zu Ravensburger. „tiptoi“ ist eine Marke der Ravensburger AG; Produktbilder in den Bildschirmfotos gehören dem Verlag. Dieses Repository enthält keine Audiodateien und keine Firmware. Lizenz: GPL-3.0 (siehe Hauptordner). Format und Punktmuster nach [tttool](https://github.com/entropia/tip-toi-reveng) (MIT), Schriften Exo 2 und IBM Plex Sans (OFL), Datenbank SQLite3 Multiple Ciphers (MIT). [Impressum](../IMPRESSUM.md)

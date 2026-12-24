@@ -54,7 +54,7 @@ Jede Karte sagt, was los ist: Dateigröße, *Auf dem Stift*, *Neue Fassung* oder
 
 ![Einzelheiten zu einem Titel](bilder/einzelheiten.png)
 
-Die Kurzbeschreibung kommt von der Produktseite des Herstellers. Für eingestellte Titel gibt es dort meist keine mehr. **Reinhören** lädt die Datei vorübergehend und spielt die Töne ab, ohne Stift.
+Die Kurzbeschreibung kommt von der Produktseite des Herstellers. Für eingestellte Titel gibt es dort meist keine mehr. **Reinhören** spielt einen zufälligen, größeren Ton aus dem Titel, auch ohne Stift. Geladen wird nur dieser eine Ausschnitt, nicht die ganze Datei. Noch einmal tippen stoppt, ein weiteres Mal spielt einen anderen.
 
 ## 4. Inhalte aufspielen
 
@@ -66,6 +66,18 @@ Sobald etwas ausgewählt ist, erscheint unten die Aktionsleiste mit Größe und 
 
 Beim Übertragen prüft die App jede Datei auf Vollständigkeit und richtiges Produkt. Erst wenn die neue Datei ganz auf dem Stift liegt, ersetzt sie eine ältere. Das Listensymbol zeigt jeden Titel einzeln, das Stoppsymbol bricht ab. Unter Android bleibt der Bildschirm so lange an; lass die App dabei geöffnet.
 
+### Zusammenfassung
+
+![Zusammenfassung nach dem Übertragen](bilder/bericht.png)
+
+Am Ende steht kurz da, was neu oder aktualisiert ist, wie viel übertragen wurde und wie viel Platz bleibt. Ging etwas schief, stehen Titel und Grund ganz oben und **Noch einmal** versucht nur diese.
+
+### Neue Bücher einfach antippen
+
+Du hast ein neues Buch? Tippe mit dem Stift auf das Anmeldezeichen und warte die Ansage ab, dass die Audiodatei fehlt. Steckst du den Stift danach an, lädt die App das Buch von selbst und zeigt in der Zusammenfassung „mit dem Stift angetippt“.
+
+Das geht mit Stiften der dritten und vierten Generation, die sich fehlende Bücher merken. Steht eine Produktnummer nicht im Katalog, siehst du sie unter **Mein Stift**. Abschalten lässt sich das in den Einstellungen; dann erscheint dort stattdessen ein Knopf **Laden**.
+
 ## 5. Mein Stift
 
 ![Stift und seine Inhalte](bilder/stift.png)
@@ -73,7 +85,7 @@ Beim Übertragen prüft die App jede Datei auf Vollständigkeit und richtiges Pr
 Oben stehen Speicherplatz, Seriennummer, Firmware, Sprache und Prozessor. Darunter folgen die Inhalte.
 
 - **Titel aktualisieren:** erscheint, wenn es neue Fassungen gibt, und lädt alle auf einmal
-- **Kopfhörer:** in die Datei auf dem Stift hineinhören
+- **Kopfhörer:** einen zufälligen, größeren Ton vom Stift abspielen
 - **Pfeil nach oben:** nur diesen einen Titel erneuern
 - **⋯:** alle auswählen, alles sichern oder vorhandene GME-Dateien aufspielen
 
@@ -81,11 +93,11 @@ Oben stehen Speicherplatz, Seriennummer, Firmware, Sprache und Prozessor. Darunt
 
 Mit dem Häkchen wählst du Dateien zum **Sichern** oder **Löschen**. Titel aus dem Katalog lassen sich jederzeit neu laden, eigene Alben nur aus einer Sicherung.
 
-### Töne ansehen und speichern
+### Alle Töne ansehen und speichern
 
-![In eine Datei hineinhören](bilder/reinhoeren.png)
+![Alle Töne einer Datei](bilder/reinhoeren.png)
 
-Jeder Ton lässt sich einzeln abspielen und für den eigenen Gebrauch speichern.
+Wähle genau eine Datei aus und tippe auf **Alle Töne**. Jeder Ton lässt sich einzeln abspielen und für den eigenen Gebrauch speichern.
 
 ## 6. Firmware
 
@@ -130,6 +142,8 @@ Eigene Alben sind nur für Musik gedacht, die du dafür nutzen darfst.
 
 **Autoupdate über GitHub:** Die App prüft beim Start und stündlich, ob es ein neues Release gibt, lädt es und vergleicht die Prüfsumme. Installiert wird erst, wenn du zustimmst. Unter Android zeigt das System die Installation an, Linux tauscht das Paket aus und startet neu, macOS öffnet das DMG.
 
+**Zwischenspeicher:** Katalog, Vorschaubilder, Beschreibungen und Hörproben liegen in einer verschlüsselten SQLite-Datenbank auf deinem Gerät. So öffnet der Katalog sofort und funktioniert auch ohne Internet. Die Bilder holt die App nach dem ersten Start im Hintergrund (rund 12 MB). Hörproben belegen höchstens 150 MB, danach weichen die ältesten. **Leeren** räumt alles bis auf die Katalogliste weg. Audiodateien fürs Aufspielen kommen immer frisch vom Server und werden nicht aufgehoben.
+
 ![Berechtigungen prüfen](bilder/rechte.png)
 
 **Berechtigungen prüfen** testet vier Dinge und bietet bei Bedarf gleich die passende Abhilfe an:
@@ -161,6 +175,7 @@ Hochkant sitzt links eine schmale Leiste, dazu kommen große Karten. Quer und am
 | Buch wird nicht erkannt | Prüfen, ob der Titel *Auf dem Stift* zeigt, danach das Anmeldezeichen antippen |
 | Eigener Bogen wird nicht erkannt | Mit 1200 dpi und 100 % drucken, anderen Drucker probieren |
 | Android-Update lässt sich nicht installieren | **Berechtigungen prüfen** und die Installation erlauben |
+| Angetipptes Buch wird nicht geladen | Anmeldezeichen noch einmal antippen und die Ansage ganz abwarten, dann neu anstecken |
 | Katalog lädt nicht | Internet prüfen. Ohne Verbindung zeigt die App den zuletzt geladenen Stand |
 
 ## 11. Datenschutz und Impressum

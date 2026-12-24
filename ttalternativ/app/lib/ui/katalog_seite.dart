@@ -1,12 +1,8 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../dienste/beschreibung.dart';
 import '../dienste/katalog.dart';
-import '../dienste/netz.dart';
 import '../dienste/zentrale.dart';
 import 'stil.dart';
 import 'teile.dart';
@@ -340,6 +336,11 @@ Widget lagenMarke(Zentrale z, Produkt x) => switch (z.lage(x)) {
 
 /// Einzelheiten: am Handy als Blatt von unten, am großen Bildschirm als Fenster.
 Future<void> zeigeProdukt(BuildContext c, Zentrale z, Produkt x) {
+  z.probe.vorbereiten(x.dateien);
+  return _oeffneProdukt(c, z, x).whenComplete(z.probe.stopp);
+}
+
+Future<void> _oeffneProdukt(BuildContext c, Zentrale z, Produkt x) {
   if (MediaQuery.sizeOf(c).width >= 620) {
     return showDialog<void>(
       context: c,
@@ -367,16 +368,21 @@ class _Einzelheiten extends StatelessWidget {
   final Zentrale z;
   final Produkt x;
 
-  void _hoeren(BuildContext context, KatalogDatei e) => zeigeInhalt(context, z, x.titel, (f) async {
-    final t = File(p.join(z.ablage.path, 'hoeren', e.name));
-    await ladeDatei(
-      e.url,
-      t,
-      groesse: e.groesse > 0 ? e.groesse : null,
-      fortschritt: (n) => f(e.groesse > 0 ? n / e.groesse : 0),
-    );
-    return t;
-  });
+  Future<void> _hoeren(BuildContext context, KatalogDatei e) async {
+    try {
+      await z.probe.katalog(e);
+    } catch (f) {
+      if (context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (d) => AlertDialog(
+            content: Text(klartext(f)),
+            actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Schließen'))],
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -425,11 +431,11 @@ class _Einzelheiten extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       child: Row(
                         children: [
-                          const Icon(Icons.headphones, size: 22, color: F.eis),
+                          HoerSymbol(z.probe, 'k:${e.name}'),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              '${x.dateien.length == 1 ? 'Reinhören' : e.name}\nStand ${datum(e.version)} · ${groesse(e.groesse)}',
+                              '${x.dateien.length == 1 ? 'Reinhören' : 'Reinhören: ${e.name}'}\nStand ${datum(e.version)} · ${groesse(e.groesse)}',
                               style: const TextStyle(fontSize: 13.5, height: 1.4),
                             ),
                           ),

@@ -40,13 +40,32 @@ class StiftInfo {
   }
 }
 
+/// Merkzettel des Stifts: Tippt man das Anmeldezeichen eines Buchs an, dessen
+/// Audiodatei fehlt, notiert die Firmware (Generation 3 und 4) hier die
+/// Produktnummer, je 16 Bit. Eine Null ist nur ein Lückenfüller.
+const merkzettel = 'system/download.log';
+
+List<int> merkzettelLesen(List<int> b) => {
+  for (var i = 0; i + 1 < b.length; i += 2)
+    if (b[i] | b[i + 1] << 8 case final n when n > 0 && n < 0xffff) n,
+}.toList();
+
+Uint8List merkzettelBytes(Iterable<int> n) => Uint8List.fromList([for (final x in n) ...[x & 0xff, x >> 8 & 0xff]]);
+
 abstract class Stift {
+  /// Produktnummern, die mit dem Stift angetippt wurden und fehlten.
+  Future<List<int>> angetippt();
+  Future<void> angetipptSetzen(List<int> nummern);
+
   String get ort;
   Future<StiftInfo> info();
   Future<List<StiftDatei>> liste();
   Future<List<String>> firmwareDateien();
   Future<void> hin(File quelle, String name, Fortschritt f);
   Future<void> weg(String name, File ziel, Fortschritt f);
+
+  /// Ein Ausschnitt einer Datei, etwa ein einzelner Ton.
+  Future<Uint8List> lies(String name, int ab, int anzahl);
   Future<void> loeschen(String name);
   Future<bool> auswerfen();
   Future<bool> da();
@@ -122,6 +141,22 @@ class LaufwerkStift implements Stift {
   }
 
   @override
+  Future<List<int>> angetippt() async {
+    final f = File(p.join(ort, merkzettel));
+    return await f.exists() ? merkzettelLesen(await f.readAsBytes()) : const [];
+  }
+
+  @override
+  Future<void> angetipptSetzen(List<int> nummern) async {
+    final f = File(p.join(ort, merkzettel));
+    if (nummern.isEmpty) {
+      if (await f.exists()) await f.delete();
+    } else {
+      await f.writeAsBytes(merkzettelBytes(nummern), flush: true);
+    }
+  }
+
+  @override
   Future<List<StiftDatei>> liste() async {
     final aus = <StiftDatei>[];
     await for (final e in Directory(ort).list(followLinks: false)) {
@@ -162,6 +197,17 @@ class LaufwerkStift implements Stift {
   Future<void> weg(String name, File ziel, Fortschritt f) => _kopieren(_datei(name), ziel, f);
 
   @override
+  Future<Uint8List> lies(String name, int ab, int anzahl) async {
+    final f = await _datei(name).open();
+    try {
+      await f.setPosition(ab);
+      return _ganz(await f.read(anzahl), anzahl);
+    } finally {
+      await f.close();
+    }
+  }
+
+  @override
   Future<void> loeschen(String name) => _datei(name).delete();
 
   @override
@@ -197,6 +243,11 @@ Future<void> _kopieren(File von, File nach, Fortschritt f) async {
     await b.close();
   }
   if (n != soll || await nach.length() != soll) throw GmeFehler('Beim Kopieren ging etwas verloren.');
+}
+
+Uint8List _ganz(Uint8List? b, int anzahl) {
+  if (b == null || b.length != anzahl) throw GmeFehler('Die Datei ist unvollständig oder beschädigt.');
+  return b;
 }
 
 const kanal = MethodChannel('ttalternativ/platform');
@@ -236,6 +287,12 @@ class AndroidStift implements Stift {
     return StiftInfo.lesen(b ?? Uint8List(0), platz[0]! as int, platz[1]! as int);
   }
 
+  @override
+  Future<List<int>> angetippt() async => merkzettelLesen(await _ruf<Uint8List>('lies', {'name': merkzettel, 'bytes': 8192}) ?? const []);
+
+  @override
+  Future<void> angetipptSetzen(List<int> nummern) => _ruf<void>('merkzettel', {'name': merkzettel, 'daten': merkzettelBytes(nummern)});
+
   Future<List<(String, int)>> _alle() async => [
         for (final e in await _ruf<List<Object?>>('liste') ?? const [])
           ((e! as Map)['name'] as String, (e as Map)['groesse'] as int),
@@ -270,6 +327,10 @@ class AndroidStift implements Stift {
     _fortschritt = f;
     await _ruf<void>('weg', {'name': sichererName(name), 'pfad': ziel.path});
   }
+
+  @override
+  Future<Uint8List> lies(String name, int ab, int anzahl) async =>
+      _ganz(await _ruf<Uint8List>('lies', {'name': sichererName(name), 'ab': ab, 'bytes': anzahl}), anzahl);
 
   @override
   Future<void> loeschen(String name) => _ruf<void>('loeschen', {'name': sichererName(name)});

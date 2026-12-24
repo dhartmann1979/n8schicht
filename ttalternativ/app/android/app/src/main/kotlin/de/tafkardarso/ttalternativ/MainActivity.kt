@@ -181,7 +181,9 @@ class MainActivity : FlutterActivity() {
                 aus
             }
             "lies" -> try {
-                contentResolver.openInputStream(kind(baum, name))?.use {
+                contentResolver.openFileDescriptor(kind(baum, name), "r")?.use { fd ->
+                    val it = FileInputStream(fd.fileDescriptor)
+                    it.channel.position((a.argument<Number>("ab") ?: 0).toLong())
                     val b = ByteArray(a.argument<Int>("bytes")!!)
                     var n = 0
                     while (n < b.size) {
@@ -228,6 +230,15 @@ class MainActivity : FlutterActivity() {
                     FileOutputStream(a.argument<String>("pfad")!!).use { kopiere(e, it) }
                 }
                 if (soll >= 0 && n != soll) throw Exception("Beim Kopieren ging etwas verloren.")
+                null
+            }
+            "merkzettel" -> {
+                val u = kind(baum, name)
+                val daten = a.argument<ByteArray>("daten")!!
+                if (gibt(u)) {
+                    if (daten.isEmpty()) DocumentsContract.deleteDocument(contentResolver, u)
+                    else contentResolver.openOutputStream(u, "wt")!!.use { it.write(daten) }
+                }
                 null
             }
             "loeschen" -> {

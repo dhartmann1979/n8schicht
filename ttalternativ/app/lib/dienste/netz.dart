@@ -18,11 +18,38 @@ Uri pruefeAdresse(String url) {
   return u;
 }
 
-Future<List<int>> holeBytes(String url) async {
+class HttpFehler implements Exception {
+  HttpFehler(this.code);
+  final int code;
+  @override
+  String toString() => 'Der Server meldet Fehler $code.';
+}
+
+/// Bleibt offen: Reinhören holt mehrere kleine Stücke hintereinander.
+final _dauer = httpClient()..idleTimeout = const Duration(seconds: 30);
+
+/// Holt nur [anzahl] Bytes ab Stelle [ab].
+Future<Uint8List> holeBereich(String url, int ab, int anzahl) async {
+  final rq = await _dauer.getUrl(pruefeAdresse(url));
+  rq.headers.set(HttpHeaders.rangeHeader, 'bytes=$ab-${ab + anzahl - 1}');
+  final r = await rq.close().timeout(const Duration(seconds: 30));
+  // 200 hieße: Der Server schickt die ganze Datei. Das wollen wir nicht.
+  if (r.statusCode != HttpStatus.partialContent) {
+    r.listen(null).cancel().ignore();
+    throw HttpFehler(r.statusCode);
+  }
+  final b = BytesBuilder(copy: false);
+  await r.timeout(const Duration(seconds: 30)).forEach(b.add);
+  final d = b.takeBytes();
+  if (d.length != anzahl) throw 'Der Ausschnitt ist unvollständig.';
+  return d;
+}
+
+Future<Uint8List> holeBytes(String url) async {
   final c = httpClient();
   try {
     final r = await (await c.getUrl(pruefeAdresse(url))).close().timeout(const Duration(seconds: 30));
-    if (r.statusCode != 200) throw 'Der Server meldet Fehler ${r.statusCode}.';
+    if (r.statusCode != 200) throw HttpFehler(r.statusCode);
     final b = BytesBuilder(copy: false);
     await r.timeout(const Duration(seconds: 30)).forEach(b.add);
     return b.takeBytes();

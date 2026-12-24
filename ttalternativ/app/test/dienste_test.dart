@@ -31,6 +31,33 @@ void main() {
       }
     });
 
+    test('Merkzettel der angetippten Bücher', () async {
+      expect(merkzettelLesen([0, 0, 0x32, 0x01, 0x32, 0x01, 42, 0, 0xff, 0xff, 7]), [306, 42]);
+      expect(merkzettelLesen(merkzettelBytes([306, 42])), [306, 42]);
+      final d = Directory.systemTemp.createTempSync('stift');
+      final s = LaufwerkStift(d.path);
+      expect(await s.angetippt(), isEmpty);
+      final f = File('${d.path}/system/download.log')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([42, 0]);
+      expect(await s.angetippt(), [42]);
+      await s.angetipptSetzen([7]);
+      expect(await s.angetippt(), [7]);
+      await s.angetipptSetzen([]);
+      expect(f.existsSync(), isFalse);
+      d.deleteSync(recursive: true);
+    });
+
+    test('Zusammenfassung', () {
+      Auftrag a(int g, Schritt s, {bool alt = false}) => Auftrag('x', 'X', g)
+        ..schritt = s
+        ..ersetzt = alt;
+      final b = Bericht([a(1000000, Schritt.fertig), a(2000000, Schritt.fertig, alt: true), a(5, Schritt.fehler)], const Duration(seconds: 75), 1800000000);
+      expect(b.kopf, '1 neuer Titel, 1 aktualisiert');
+      expect(b.zeile, '3,0 MB in 1:15 Minuten · noch 1,8 GB frei');
+      expect(Bericht([a(5, Schritt.fehler)], Duration.zero, 0).kopf, 'Nichts übertragen');
+    });
+
     test('Kopieren, lesen, löschen', () async {
       final d = Directory.systemTemp.createTempSync('stift');
       File('${d.path}/tiptoi.ico').writeAsStringSync('x');

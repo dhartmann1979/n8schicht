@@ -1,5 +1,34 @@
 # Änderungen
 
+## 0.2.0 – 2026-12-24
+
+Erste Version mit Release auf GitHub. Alles aus 0.1.0 (siehe unten) ist enthalten: Katalog, Stiftverwaltung, Firmware, eigene Alben, Berechtigungscheck.
+
+**Angetippte Bücher laden sich selbst**
+
+* Tippst du mit dem Stift ein Buch an, dessen Audiodatei fehlt, lädt die App es beim nächsten Anstecken automatisch auf den Stift
+* Grundlage ist der Merkzettel `system/download.log`, den Stifte der dritten und vierten Generation führen; Erledigtes wird davon gestrichen
+* Unbekannte Produktnummern zeigt *Mein Stift* an; abschaltbar in den Einstellungen
+
+**Zusammenfassung nach dem Übertragen**
+
+* Neue und aktualisierte Titel, Datenmenge, Dauer und freier Platz auf einen Blick
+* Fehler stehen mit Grund ganz oben, *Noch einmal* wiederholt nur diese; *Auswerfen* direkt von dort
+
+**Reinhören**
+
+* Spielt sofort einen zufälligen, größeren Ton statt einer langen Liste
+* Lädt nur diesen Ausschnitt: meist 50 bis 500 kB statt der ganzen Datei mit 5 bis 80 MB
+* Am Stift liest es direkt aus der Datei, ohne sie vorher zu kopieren; die vollständige Liste gibt es weiter unter *Alle Töne*
+
+**Zwischenspeicher in SQLite**
+
+* Katalog, Vorschaubilder, Beschreibungen, Tontabellen und Hörproben liegen in einer verschlüsselten Datenbank
+* Alle Vorschaubilder werden im Hintergrund geholt, der Katalog funktioniert danach vollständig offline
+* Größe und *Leeren* in den Einstellungen; eine beschädigte Datenbank legt die App selbst neu an
+
+**Noch nicht erprobt:** Getestet wurde an einem nachgestellten Stift unter Linux. Das Format des Merkzettels stammt aus der Firmware 6GE027 und 7GE026.
+
 ## 0.1.0 – 2026-12-24
 
 Erste Veröffentlichung für Android (Handy und Tablet), Linux und macOS im Tafkardarso-Design.

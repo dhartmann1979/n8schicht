@@ -1,30 +1,29 @@
 import 'dart:convert';
-import 'dart:io';
-
-import 'package:path/path.dart' as p;
 
 import 'netz.dart';
+import 'speicher.dart';
 
 /// Kurzbeschreibungen von der Produktseite des Herstellers, geholt beim
 /// Öffnen der Einzelheiten und danach lokal gemerkt. Eingestellte Produkte
 /// haben dort keine Seite mehr.
 class Beschreibungen {
-  Beschreibungen(this.ablage);
-  final Directory ablage;
+  Beschreibungen(this.speicher);
+  final Speicher speicher;
 
   static String seite(String nr) => 'https://www.ravensburger.de/de-DE/pdp/$nr';
 
   /// Liefert Artikelnummer und Text oder null, wenn es keine gibt.
   Future<(String, String)?> hole(List<String> nummern) async {
     for (final nr in nummern) {
-      final f = File(p.join(ablage.path, '$nr.txt'));
-      String text;
-      if (await f.exists()) {
-        text = await f.readAsString();
-      } else {
-        text = ausSeite(utf8.decode(await holeBytes(seite(nr)), allowMalformed: true), nr) ?? '';
-        await f.parent.create(recursive: true);
-        await f.writeAsString(text);
+      var text = speicher.text(nr);
+      if (text == null) {
+        try {
+          text = ausSeite(utf8.decode(await holeBytes(seite(nr)), allowMalformed: true), nr) ?? '';
+        } on HttpFehler catch (e) {
+          if (e.code != 404) rethrow;
+          text = '';
+        }
+        speicher.merkeText(nr, text);
       }
       if (text.isNotEmpty) return (nr, text);
     }

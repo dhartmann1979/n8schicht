@@ -3,12 +3,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import 'netz.dart';
+import 'speicher.dart';
 
 const katalogCsv = 'https://cdn.ravensburger.de/db/tiptoi2.csv';
 const katalogCsvAlt = 'https://cdn.ravensburger.de/db/tiptoi.csv';
@@ -120,26 +120,26 @@ class Katalog {
     return produkte..sort((a, b) => a.titel.toLowerCase().compareTo(b.titel.toLowerCase()));
   }
 
-  static Future<Katalog> laden(Directory ablage) async {
+  static Future<Katalog> laden(Speicher speicher) async {
     final beilage = jsonDecode(await rootBundle.loadString('assets/katalog.json')) as List;
-    final a = File(p.join(ablage.path, 'tiptoi2.csv')), b = File(p.join(ablage.path, 'tiptoi.csv'));
     var live = true;
     try {
       final t = await holeCsv(katalogCsv);
       CsvInhalt.lesen(t);
-      await a.writeAsString(t, encoding: latin1);
+      speicher.merkeListe(katalogCsv, t);
       try {
-        await b.writeAsString(await holeCsv(katalogCsvAlt), encoding: latin1);
+        speicher.merkeListe(katalogCsvAlt, await holeCsv(katalogCsvAlt));
       } catch (_) {} // nur für die Firmware der dritten Generation
     } catch (_) {
-      if (!await a.exists()) rethrow;
+      if (speicher.liste(katalogCsv) == null) rethrow;
       live = false;
     }
-    final neu = CsvInhalt.lesen(await a.readAsString(encoding: latin1));
+    final (text, stand) = speicher.liste(katalogCsv)!;
+    final neu = CsvInhalt.lesen(text);
     CsvInhalt? alt;
     try {
-      alt = CsvInhalt.lesen(await b.readAsString(encoding: latin1));
+      alt = CsvInhalt.lesen(speicher.liste(katalogCsvAlt)!.$1);
     } catch (_) {}
-    return Katalog(zusammenstellen(beilage, neu), [?neu.firmware, ?alt?.firmware], await a.lastModified(), live);
+    return Katalog(zusammenstellen(beilage, neu), [?neu.firmware, ?alt?.firmware], stand, live);
   }
 }

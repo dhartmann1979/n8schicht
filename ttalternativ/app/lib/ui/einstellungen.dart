@@ -59,6 +59,16 @@ Future<void> zeigeEinstellungen(BuildContext c, Zentrale z) => showDialog<void>(
                       an ? u.start(enabled: true) : u.stop();
                     },
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Angetippte Bücher automatisch laden'),
+                    subtitle: const Text('Tippe das Anmeldezeichen eines neuen Buchs mit dem Stift an und stecke ihn danach an.', style: TextStyle(color: F.matt)),
+                    value: z.autoHolen,
+                    onChanged: (an) {
+                      z.autoHolen = an;
+                      z.merken();
+                    },
+                  ),
                   const SizedBox(height: 8),
                   Text('Version ${UpdateService.current}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(
@@ -78,6 +88,17 @@ Future<void> zeigeEinstellungen(BuildContext c, Zentrale z) => showDialog<void>(
                     onPressed: () => zeigeRechte(c, z),
                     icon: const Icon(Icons.shield_outlined, size: 20),
                     label: const Text('Berechtigungen prüfen'),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Zwischenspeicher: ${groesse(z.speicher.groesse)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const Text('Katalog, Bilder, Beschreibungen und Hörproben für schnelles Öffnen und ohne Internet.', style: TextStyle(color: F.matt, height: 1.4)),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () {
+                      z.speicher.leeren();
+                      z.merken();
+                    },
+                    child: const Text('Leeren'),
                   ),
                   const Divider(height: 36, color: F.linie),
                   const Text(
@@ -130,4 +151,4 @@ const datenschutz =
     '• www.ravensburger.de: Kurzbeschreibung, wenn du einen Titel antippst\n'
     '• github.com: Updates der App, abschaltbar\n\n'
     'Dabei sehen diese Server wie bei jedem Aufruf deine IP-Adresse und den Namen der App. '
-    'Seriennummer und Inhalt deines Stifts verlassen dein Gerät nicht. Einstellungen, Vorschaubilder und eigene Alben liegen nur lokal.';
+    'Seriennummer und Inhalt deines Stifts verlassen dein Gerät nicht. Einstellungen, Zwischenspeicher (verschlüsselt) und eigene Alben liegen nur lokal.';

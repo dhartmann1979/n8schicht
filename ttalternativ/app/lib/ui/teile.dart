@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../dienste/hoerprobe.dart';
 import '../dienste/katalog.dart';
 import '../dienste/stift.dart';
 import '../dienste/ton.dart';
@@ -20,7 +22,7 @@ class Titelbild extends StatefulWidget {
 }
 
 class _TitelbildState extends State<Titelbild> {
-  File? _bild;
+  Uint8List? _bild;
 
   @override
   void initState() {
@@ -68,9 +70,28 @@ class _TitelbildState extends State<Titelbild> {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(4),
-      child: Image.file(_bild!, fit: BoxFit.contain, cacheWidth: 400, excludeFromSemantics: true, errorBuilder: (_, _, _) => leer),
+      child: Image.memory(_bild!, fit: BoxFit.contain, cacheWidth: 400, gaplessPlayback: true, excludeFromSemantics: true, errorBuilder: (_, _, _) => leer),
     );
   }
+}
+
+/// Kopfhörer, Ladekreis oder Stopp, je nachdem, was gerade läuft.
+class HoerSymbol extends StatelessWidget {
+  const HoerSymbol(this.probe, this.kennung, {super.key});
+  final Hoerprobe probe;
+  final String kennung;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: probe,
+    builder: (_, _) => SizedBox.square(
+      dimension: 24,
+      child: probe.laedt(kennung)
+          ? const Padding(padding: EdgeInsets.all(3), child: CircularProgressIndicator(strokeWidth: 2.5, color: F.eis))
+          : probe.spielt(kennung)
+          ? const Icon(Icons.stop_circle, color: F.violett)
+          : const Icon(Icons.headphones, color: F.eis),
+    ),
+  );
 }
 
 const _gme = XTypeGroup(label: 'Audiodateien für den Stift', extensions: ['gme'], mimeTypes: ['application/octet-stream']);

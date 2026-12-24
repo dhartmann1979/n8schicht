@@ -1,7 +1,7 @@
 name: ttalternativ
 description: "TTAlternativ – Inhalte und Stift bequem verwalten"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+200
 
 environment:
   sdk: ^3.14.3
@@ -17,6 +17,7 @@ dependencies:
   url_launcher: ^6.3.3
   file_selector: ^1.1.0
   flutter_soloud: ^5.6.1
+  sqlite3: ^3.9.4
 
 dev_dependencies:
   flutter_test:
@@ -51,3 +52,8 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSans-700.ttf
           weight: 700
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc # SQLite mit Verschlüsselung

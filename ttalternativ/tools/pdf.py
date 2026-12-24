@@ -9,6 +9,7 @@ import markdown
 
 W = Path(__file__).resolve().parent.parent
 D = W / "docs"
+VERSION = re.search(r"^version: ([\d.]+)", (W / "app/pubspec.yaml").read_text(), re.M)[1]
 CHROME = next((c for c in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome") if shutil.which(c)), None) or sys.argv[1]
 F = (W / "app/assets/fonts").as_uri()
 CSS = f"""
@@ -71,5 +72,5 @@ def bau(name, titel, unter):
         f.unlink()
 
 
-bau("Handbuch", "Handbuch", "Version 0.1.0 für Android, Linux und macOS")
+bau("Handbuch", "Handbuch", f"Version {VERSION} für Android, Linux und macOS")
 bau("Anleitung", "Kurzanleitung", "In fünf Minuten vom leeren Stift zum ersten Buch")

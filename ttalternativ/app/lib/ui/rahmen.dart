@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../dienste/update.dart';
 import '../dienste/zentrale.dart';
 import 'album_seite.dart';
+import 'bericht.dart';
 import 'einstellungen.dart';
 import 'katalog_seite.dart';
 import 'rechte_fenster.dart';
@@ -32,6 +33,7 @@ class _RahmenState extends State<Rahmen> {
   void initState() {
     super.initState();
     UpdateService.instance.onReady = _updateDa;
+    z.addListener(_zeigeBericht);
     if (Platform.isAndroid && !z.rechteGezeigt) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         z.rechteGezeigt = true;
@@ -39,6 +41,24 @@ class _RahmenState extends State<Rahmen> {
         if (mounted) zeigeRechte(context, z);
       });
     }
+  }
+
+  bool _berichtOffen = false;
+
+  @override
+  void dispose() {
+    z.removeListener(_zeigeBericht);
+    super.dispose();
+  }
+
+  Future<void> _zeigeBericht() async {
+    final b = z.bericht;
+    if (b == null || z.laeuft || _berichtOffen || !mounted) return;
+    _berichtOffen = true;
+    z.berichtGelesen();
+    await zeigeBericht(context, z, b);
+    _berichtOffen = false;
+    if (z.bericht != null) await _zeigeBericht();
   }
 
   Future<void> _updateDa(UpdateInfo i) async {

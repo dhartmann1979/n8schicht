@@ -54,6 +54,68 @@ class GmeMedium {
   final String art;
 }
 
+typedef GmeLeser = Future<Uint8List> Function(int ab, int anzahl);
+
+/// Nur die Tontabelle einer GME-Datei: genug, um einzelne Töne aus einer Datei
+/// im Netz oder auf dem Stift zu holen.
+class GmeVerzeichnis {
+  GmeVerzeichnis(this.medien);
+  final List<({int start, int laenge})> medien;
+
+  /// [groesse] ist die Dateigröße. Kommt meist mit zwei Abrufen aus.
+  static Future<GmeVerzeichnis> lesen(int groesse, GmeLeser lies) async {
+    if (groesse < 0x208) throw GmeFehler('Die Datei ist unvollständig oder beschädigt.');
+    final kb = await lies(0, 0x200);
+    GmeKopf.lesen(kb);
+    final k = ByteData.sublistView(kb);
+    final tab = k.getUint32(4, Endian.little), zweite = k.getUint32(0x60, Endian.little);
+    if (tab < 0x200 || tab + 8 > groesse) throw GmeFehler('In dieser Datei ist kein Ton zu finden.');
+    // Die Länge steht erst in der Tabelle selbst; 12 kB reichen für die meisten.
+    final n = groesse - tab < 12288 ? groesse - tab : 12288;
+    var t = ByteData.sublistView(await lies(tab, n));
+    final erster = t.getUint32(0, Endian.little);
+    final ende = zweite > tab && zweite < erster ? zweite : erster;
+    if (ende <= tab || ende > groesse || ende - tab > 8 * 65536) throw GmeFehler('Die Tontabelle ist beschädigt.');
+    if (ende - tab > n) t = ByteData.sublistView(await lies(tab, ende - tab));
+    return GmeVerzeichnis([
+      for (var i = 0; i + 8 <= ende - tab; i += 8)
+        if ((t.getUint32(i, Endian.little), t.getUint32(i + 4, Endian.little)) case (final s, final l) when s + l <= groesse) (start: s, laenge: l),
+    ]);
+  }
+
+  /// Der Schlüssel ergibt sich aus der Kennung am Anfang des Tons.
+  static Uint8List entschluesseln(Uint8List ton) =>
+      ton.length < 4 ? ton : verschluesseln(ton, GmeDatei._findeXor(Uint8List.sublistView(ton, 0, 4)));
+
+  /// Nummern der größeren Töne: das obere Zehntel, mindestens fünf. Über
+  /// [hoechstens] Bytes nur, wenn es nichts Kleineres gibt.
+  List<int> groessere({int hoechstens = 4 << 20}) {
+    final n = [for (var i = 0; i < medien.length; i++) if (medien[i].laenge > 64) i]
+      ..sort((a, b) => medien[b].laenge.compareTo(medien[a].laenge));
+    if (n.isEmpty) return n;
+    final passend = n.where((i) => medien[i].laenge <= hoechstens).toList();
+    if (passend.isEmpty) return [n.last];
+    return passend.take(passend.length < 50 ? 5 : passend.length ~/ 10).toList();
+  }
+
+  Uint8List alsBytes() {
+    final b = ByteData(medien.length * 8);
+    for (final (i, m) in medien.indexed) {
+      b
+        ..setUint32(i * 8, m.start, Endian.little)
+        ..setUint32(i * 8 + 4, m.laenge, Endian.little);
+    }
+    return b.buffer.asUint8List();
+  }
+
+  factory GmeVerzeichnis.ausBytes(Uint8List b) {
+    final d = ByteData.sublistView(b);
+    return GmeVerzeichnis([
+      for (var i = 0; i + 8 <= b.length; i += 8) (start: d.getUint32(i, Endian.little), laenge: d.getUint32(i + 4, Endian.little)),
+    ]);
+  }
+}
+
 /// Geöffnete GME-Datei; liest nur, was gebraucht wird.
 class GmeDatei {
   GmeDatei._(this.pfad, this.kopf, this.medien, this._xor, this.ersteOid, this.letzteOid);

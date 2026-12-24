@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version ohne v, z. B. 0.1.0"
+        description: "Version ohne v, z. B. 0.2.0"
         required: true
-        default: "0.1.0"
+        default: "0.2.0"
 
 permissions:
   contents: write
@@ -71,7 +71,7 @@ jobs:
         working-directory: ttalternativ/app
         run: |
           flutter pub get
-          flutter build apk --release --build-name=${{ needs.meta.outputs.version }} --build-number=$((GITHUB_RUN_NUMBER + 100)) --dart-define=TT_VERSION=${{ needs.meta.outputs.version }}
+          flutter build apk --release --build-name=${{ needs.meta.outputs.version }} --build-number=$(echo "${{ needs.meta.outputs.version }}" | awk -F. '{print $1*10000+$2*100+$3}') --dart-define=TT_VERSION=${{ needs.meta.outputs.version }}
           mkdir -p ../dist && cp build/app/outputs/flutter-apk/app-release.apk ../dist/TTAlternativ-${{ needs.meta.outputs.version }}-android-universal.apk
       - name: Signieren
         env:

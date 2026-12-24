@@ -110,6 +110,7 @@ class _StiftSeiteState extends State<StiftSeite> {
           _kopfkarte(schmal),
           const SizedBox(height: 14),
           _firmware(schmal),
+          if (z.angetippt.isNotEmpty && !z.laeuft) ...[const SizedBox(height: 14), _angetippt()],
           const SizedBox(height: 20),
           _werkzeuge(dateien),
           const SizedBox(height: 6),
@@ -209,6 +210,35 @@ class _StiftSeiteState extends State<StiftSeite> {
   Widget _auswurf(bool schmal, VoidCallback? tun) => schmal
       ? IconButton(tooltip: 'Auswerfen', onPressed: tun, icon: const Icon(Icons.eject, color: F.eis))
       : TextButton.icon(onPressed: tun, icon: const Icon(Icons.eject, size: 20), label: const Text('Auswerfen'));
+
+  Widget _angetippt() {
+    final l = z.angetippteDateien();
+    final namen = {for (final (x, _) in l) x.titel};
+    final fremd = z.angetippt.where((n) => !l.any((e) => e.$2.produktId == n));
+    return Platte(
+      innen: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Row(
+        children: [
+          const Icon(Icons.touch_app_outlined, color: F.violett),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Angetippt, aber noch nicht auf dem Stift', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(
+                  [...namen, if (fremd.isNotEmpty) 'Nicht im Katalog: Produkt ${fremd.join(', ')}'].join('\n'),
+                  style: const TextStyle(color: F.matt, fontSize: 13, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          if (l.isNotEmpty) FilledButton(onPressed: z.beschaeftigt ? null : z.angetippteLaden, child: const Text('Laden')),
+        ],
+      ),
+    );
+  }
 
   Widget _firmware(bool schmal) {
     final (lage, a) = z.firmware;
@@ -333,9 +363,25 @@ class _StiftSeiteState extends State<StiftSeite> {
           icon: const Icon(Icons.delete_outline, size: 19, color: F.rot),
           label: const Text('Löschen'),
         ),
+        if (_wahl.length == 1)
+          OutlinedButton.icon(
+            onPressed: !frei ? null : () => _toene(z.inhalt[_wahl.first.toLowerCase()]!),
+            icon: const Icon(Icons.queue_music, size: 19),
+            label: const Text('Alle Töne'),
+          ),
         TextButton(onPressed: () => setState(_wahl.clear), child: const Text('Fertig')),
       ],
     );
+  }
+
+  Future<void> _toene(StiftDatei d) async {
+    await z.probe.stopp();
+    if (!mounted) return;
+    await zeigeInhalt(context, z, _name(d), (f) async {
+      final t = File(p.join(z.ablage.path, 'hoeren-${d.name}'));
+      await z.aufStift('Wird gelesen', (s) => s.weg(d.name, t, (n) => f(n / d.groesse)));
+      return t;
+    });
   }
 
   Widget _zeile(StiftDatei d) {
@@ -380,12 +426,11 @@ class _StiftSeiteState extends State<StiftSeite> {
                   tooltip: 'Reinhören',
                   onPressed: z.beschaeftigt || d.kopf == null
                       ? null
-                      : () => zeigeInhalt(context, z, _name(d), (f) async {
-                          final t = File(p.join(z.ablage.path, 'hoeren-${d.name}'));
-                          await z.aufStift('Wird gelesen', (s) => s.weg(d.name, t, (n) => f(n / d.groesse)));
-                          return t;
+                      : () => _tu(() async {
+                          await z.probe.stift(z.stift!, d.name, d.groesse);
+                          return null;
                         }),
-                  icon: const Icon(Icons.headphones, size: 21, color: F.eis),
+                  icon: HoerSymbol(z.probe, 's:${d.name}'),
                 ),
                 Padding(padding: const EdgeInsets.only(left: 4, right: 10), child: Haken(an)),
               ],

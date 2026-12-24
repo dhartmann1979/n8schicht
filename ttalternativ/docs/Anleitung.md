@@ -26,9 +26,11 @@ Im **Katalog** setzt du bei jedem gewünschten Titel das Häkchen im Bild. Ein T
 
 ## 4. Auf den Stift
 
-![Fertige Übertragung](bilder/uebertragen.png)
+![Zusammenfassung](bilder/bericht.png)
 
-**Auf den Stift** antippen und warten, bis „übertragen“ dasteht. Solange „Stift nicht abziehen“ zu lesen ist, das Kabel stecken lassen.
+**Auf den Stift** antippen und warten, bis die Zusammenfassung erscheint. Solange „Stift nicht abziehen“ zu lesen ist, das Kabel stecken lassen.
+
+**Noch bequemer:** Tippe mit dem Stift das Anmeldezeichen eines neuen Buchs an, warte die Ansage ab und stecke ihn an. Die App lädt das Buch dann von selbst.
 
 ## 5. Auswerfen und losspielen
 
