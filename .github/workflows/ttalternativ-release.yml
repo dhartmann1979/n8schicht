@@ -1,10 +1,17 @@
 name: TTAlternativ Release
 
-# Ein Tag "ttalternativ-v1.2.3" prüft, baut, signiert und veröffentlicht die App.
+# Start von Hand (Run workflow, Version eingeben) oder durch einen Tag "ttalternativ-v1.2.3":
+# prüft, baut, signiert (soweit Schlüssel hinterlegt sind) und veröffentlicht die App.
 # Alle Signaturen entstehen unter Linux. Secrets: siehe ttalternativ/docs/SIGNIERUNG.md.
 on:
   push:
     tags: ["ttalternativ-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version ohne v, z. B. 0.1.0"
+        required: true
+        default: "0.1.0"
 
 permissions:
   contents: write
@@ -25,7 +32,12 @@ jobs:
     steps:
       - id: v
         working-directory: .
-        run: echo "version=${GITHUB_REF_NAME#ttalternativ-v}" >> "$GITHUB_OUTPUT"
+        env:
+          EINGABE: ${{ github.event.inputs.version }}
+        run: |
+          v="${EINGABE:-${GITHUB_REF_NAME#ttalternativ-v}}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Ungültige Version: $v"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
 
   linux:
     needs: meta
@@ -68,10 +80,11 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          # Ohne den festen Schlüssel wäre jede APK anders signiert und Updates schlügen fehl.
-          # Dann lieber keine APK veröffentlichen.
+          # Ohne festen Schlüssel trägt die APK eine wechselnde Testsignatur. Sie heißt dann anders,
+          # damit das Autoupdate sie nicht anbietet: Android würde sie nicht über eine andere installieren.
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::warning::Kein Android-Keystore hinterlegt. Die APK kommt nicht ins Release."; rm dist/*.apk; touch dist/keine-apk
+            echo "::warning::Kein Android-Keystore hinterlegt, die APK trägt nur eine Testsignatur."
+            for f in dist/*-android-universal.apk; do mv "$f" "${f/universal/testsignatur}"; done
           else
             packaging/sign/sign-android.sh dist/*.apk
           fi
@@ -162,7 +175,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
+      TAG: ttalternativ-v${{ needs.meta.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -178,6 +191,8 @@ jobs:
             mkdir da && gh release download "$TAG" -D da || true
             cp -n da/* release/ 2>/dev/null || true
           fi
+          # Liegt eine richtig signierte APK vor, braucht es die Testfassung nicht
+          if ls release/*-android-universal.apk >/dev/null 2>&1; then rm -f release/*-android-testsignatur.apk; fi
           rm -f release/SHA256SUMS* release/*.asc
       - name: Prüfsummen und GPG-Signaturen
         env:
@@ -187,6 +202,6 @@ jobs:
       - name: Veröffentlichen
         run: |
           awk -v v="## ${{ needs.meta.outputs.version }}" '/^## / {p = (index($0, v) == 1)} p' CHANGELOG.md > notizen.md; cat docs/release-fuss.md >> notizen.md
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --latest=false --title "TTAlternativ ${{ needs.meta.outputs.version }}" --notes-file notizen.md
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --latest=false --title "TTAlternativ ${{ needs.meta.outputs.version }}" --notes-file notizen.md
           gh release upload "$TAG" release/* --clobber
           gh release edit "$TAG" --title "TTAlternativ ${{ needs.meta.outputs.version }}" --notes-file notizen.md --draft=false

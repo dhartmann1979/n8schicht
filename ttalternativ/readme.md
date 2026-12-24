@@ -35,7 +35,7 @@ flutter pub get && flutter test
 flutter build apk --release      # oder: linux, macos
 ```
 
-Ein Release entsteht aus einem Tag: `git tag ttalternativ-v0.2.0 && git push origin ttalternativ-v0.2.0`. Vorher Version in `app/pubspec.yaml` und Abschnitt im `CHANGELOG.md` ergänzen.
+Ein Release startest du unter [*Actions › TTAlternativ Release*](https://github.com/dhartmann1979/n8schicht/actions/workflows/ttalternativ-release.yml) mit **Run workflow**, auch ohne Signierschlüssel, oder mit einem Tag: `git tag ttalternativ-v0.2.0 && git push origin ttalternativ-v0.2.0`. Vorher Version in `app/pubspec.yaml` und Abschnitt im `CHANGELOG.md` ergänzen.
 
 ## Rechtliches
 

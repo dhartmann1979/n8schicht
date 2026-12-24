@@ -28,5 +28,6 @@ Erste Veröffentlichung für Android (Handy und Tablet), Linux und macOS im Tafk
 * Eigene Ansichten für Handy, Tablet hochkant, Tablet quer und Rechner
 * Signierung für Android, macOS und Linux vorbereitet, dazu ein Einrichtungsassistent
 * Handbuch und Kurzanleitung als Webseite und PDF, vollständiges Icon-Set, Logos und Banner
+* Release per Knopfdruck auf GitHub, auch ohne hinterlegte Signierschlüssel
 
 **Noch nicht erprobt:** Getestet wurde an einem nachgestellten Stift unter Linux. Rückmeldungen mit echtem Stift und von Android-Geräten sind willkommen.

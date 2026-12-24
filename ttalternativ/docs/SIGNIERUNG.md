@@ -4,11 +4,11 @@ Aufbau wie bei VerzeichnisOpus: Gebaut wird auf dem jeweils nötigen System, **s
 
 | System | Werkzeug | Ohne Geheimnis |
 |---|---|---|
-| Android | apksigner | APK kommt **nicht** ins Release |
+| Android | apksigner | APK heißt `…-android-testsignatur.apk`, kein Autoupdate |
 | macOS | rcodesign: Signatur, Notarisierung, Stapling | ad hoc signiert, macOS warnt beim Öffnen |
 | Linux, `SHA256SUMS` | GPG | nur Prüfsummen |
 
-**Warum keine APK ohne Schlüssel?** Android installiert Updates nur, wenn sie mit demselben Schlüssel signiert sind. Eine wechselnde Testsignatur würde das Autoupdate zerstören.
+**Was heißt Testsignatur?** Die APK lässt sich installieren, trägt aber bei jedem Release eine andere Signatur. Android nimmt deshalb kein Update darüber an: Vor dem Wechsel auf eine andere Fassung muss die App deinstalliert werden, eigene Alben vorher vom Stift sichern. Das Autoupdate bietet Testfassungen nicht an. Mit hinterlegtem Schlüssel entfällt das alles.
 
 ## Einrichten
 
