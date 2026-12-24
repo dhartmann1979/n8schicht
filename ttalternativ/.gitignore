@@ -1,0 +1,7 @@
+dist/
+pakete/
+release/
+__pycache__/
+*.jks
+*.p12
+*.p8

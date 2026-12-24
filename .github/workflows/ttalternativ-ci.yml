@@ -1,0 +1,24 @@
+name: TTAlternativ CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["ttalternativ/**", ".github/workflows/ttalternativ-*"]
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ttalternativ/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - run: flutter pub get && flutter analyze && flutter test

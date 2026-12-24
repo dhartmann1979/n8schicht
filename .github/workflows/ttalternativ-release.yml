@@ -1,0 +1,192 @@
+name: TTAlternativ Release
+
+# Ein Tag "ttalternativ-v1.2.3" prüft, baut, signiert und veröffentlicht die App.
+# Alle Signaturen entstehen unter Linux. Secrets: siehe ttalternativ/docs/SIGNIERUNG.md.
+on:
+  push:
+    tags: ["ttalternativ-v*"]
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+  RCODESIGN_VERSION: "0.29.0"
+
+defaults:
+  run:
+    working-directory: ttalternativ
+
+jobs:
+  meta:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        working-directory: .
+        run: echo "version=${GITHUB_REF_NAME#ttalternativ-v}" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: meta
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libasound2-dev ninja-build libfuse2 rpm
+      - name: Prüfen und bauen
+        working-directory: ttalternativ/app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build linux --release --build-name=${{ needs.meta.outputs.version }} --dart-define=TT_VERSION=${{ needs.meta.outputs.version }}
+      - run: packaging/linux/build-packages.sh ${{ needs.meta.outputs.version }} dist
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: ttalternativ/dist/* }
+
+  android:
+    needs: meta
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Bauen
+        working-directory: ttalternativ/app
+        run: |
+          flutter pub get
+          flutter build apk --release --build-name=${{ needs.meta.outputs.version }} --build-number=$((GITHUB_RUN_NUMBER + 100)) --dart-define=TT_VERSION=${{ needs.meta.outputs.version }}
+          mkdir -p ../dist && cp build/app/outputs/flutter-apk/app-release.apk ../dist/TTAlternativ-${{ needs.meta.outputs.version }}-android-universal.apk
+      - name: Signieren
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # Ohne den festen Schlüssel wäre jede APK anders signiert und Updates schlügen fehl.
+          # Dann lieber keine APK veröffentlichen.
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::warning::Kein Android-Keystore hinterlegt. Die APK kommt nicht ins Release."; rm dist/*.apk; touch dist/keine-apk
+          else
+            packaging/sign/sign-android.sh dist/*.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: ttalternativ/dist/* }
+
+  macos-bauen:
+    needs: meta
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: Bauen
+        working-directory: ttalternativ/app
+        run: |
+          flutter pub get
+          flutter build macos --release --build-name=${{ needs.meta.outputs.version }} --dart-define=TT_VERSION=${{ needs.meta.outputs.version }}
+          ditto -c -k --keepParent build/macos/Build/Products/Release/TTAlternativ.app ../app.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-roh, path: ttalternativ/app.zip }
+
+  macos-app-signieren:
+    needs: [meta, macos-bauen]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: macos-roh, path: ttalternativ }
+      - name: rcodesign installieren
+        run: |
+          curl -fsSL "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${RCODESIGN_VERSION}/apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          sudo mv apple-codesign-*/rcodesign /usr/local/bin/
+      - name: App signieren und notarisieren
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          unzip -q app.zip && packaging/sign/sign-apple.sh app TTAlternativ.app
+          zip -qry signiert.zip TTAlternativ.app
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-app, path: ttalternativ/signiert.zip }
+
+  macos-dmg:
+    needs: [meta, macos-app-signieren]
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: macos-app }
+      - run: |
+          mkdir stage && ditto -x -k signiert.zip stage && ln -s /Applications stage/Programme
+          hdiutil create -volname "TTAlternativ ${{ needs.meta.outputs.version }}" -srcfolder stage -ov -format UDZO TTAlternativ-${{ needs.meta.outputs.version }}-macos.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-dmg-roh, path: "*.dmg" }
+
+  macos-dmg-signieren:
+    needs: [meta, macos-dmg]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: macos-dmg-roh, path: ttalternativ/dist }
+      - name: rcodesign installieren
+        run: |
+          curl -fsSL "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${RCODESIGN_VERSION}/apple-codesign-${RCODESIGN_VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          sudo mv apple-codesign-*/rcodesign /usr/local/bin/
+      - name: DMG signieren und notarisieren
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: packaging/sign/sign-apple.sh dmg dist/*.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: ttalternativ/dist/* }
+
+  release:
+    needs: [meta, linux, android, macos-dmg-signieren]
+    # macOS darf fehlen, Linux und Android müssen gebaut sein.
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.android.result == 'success' }}
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: ttalternativ/pakete }
+      - name: Sammeln
+        run: |
+          mkdir release && cp pakete/linux/* release/
+          cp pakete/android/*.apk pakete/macos/*.dmg release/ 2>/dev/null || true
+          cp docs/Handbuch.pdf release/TTAlternativ-Handbuch.pdf
+          cp docs/Anleitung.pdf release/TTAlternativ-Anleitung.pdf
+          # Schon vorhandene Dateien (etwa eine von Hand signierte APK) bleiben erhalten
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir da && gh release download "$TAG" -D da || true
+            cp -n da/* release/ 2>/dev/null || true
+          fi
+          rm -f release/SHA256SUMS* release/*.asc
+      - name: Prüfsummen und GPG-Signaturen
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: packaging/sign/sign-checksums.sh release
+      - name: Veröffentlichen
+        run: |
+          awk -v v="## ${{ needs.meta.outputs.version }}" '/^## / {p = (index($0, v) == 1)} p' CHANGELOG.md > notizen.md; cat docs/release-fuss.md >> notizen.md
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --latest=false --title "TTAlternativ ${{ needs.meta.outputs.version }}" --notes-file notizen.md
+          gh release upload "$TAG" release/* --clobber
+          gh release edit "$TAG" --title "TTAlternativ ${{ needs.meta.outputs.version }}" --notes-file notizen.md --draft=false

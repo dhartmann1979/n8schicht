@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TTAlternativ"><defs>
+<linearGradient id="tief" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1547"/><stop offset=".5" stop-color="#070a24"/><stop offset="1" stop-color="#1d0a45"/></linearGradient>
+<linearGradient id="kante" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe3ff"/><stop offset=".45" stop-color="#2f7dff"/><stop offset="1" stop-color="#d43cff"/></linearGradient>
+<linearGradient id="eis" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#f1f8ff"/><stop offset="1" stop-color="#8fcdfb"/></linearGradient>
+<linearGradient id="neon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#46d4ff"/><stop offset=".55" stop-color="#5b7bff"/><stop offset="1" stop-color="#d64bff"/></linearGradient>
+<radialGradient id="schein"><stop offset="0" stop-color="#3aa0ff" stop-opacity=".6"/><stop offset="1" stop-color="#3a6bff" stop-opacity="0"/></radialGradient>
+<radialGradient id="rosa"><stop offset="0" stop-color="#e64bff" stop-opacity=".55"/><stop offset="1" stop-color="#e64bff" stop-opacity="0"/></radialGradient>
+<linearGradient id="welle" gradientUnits="userSpaceOnUse" x1="60" y1="300" x2="260" y2="470"><stop offset="0" stop-color="#46d4ff"/><stop offset="1" stop-color="#d64bff"/></linearGradient></defs><g fill="none" stroke="#000" stroke-width="26" stroke-linejoin="round"><g transform="translate(300 214) rotate(32)"><path d="M-46 -176H46V96L14 172H-14L-46 96zM-46 96H46"/></g><path d="M108 330L132 392L196 420M58 356L98 446L186 484"/></g></svg>

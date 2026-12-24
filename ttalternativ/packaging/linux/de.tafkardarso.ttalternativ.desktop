@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TTAlternativ
+GenericName=Stiftverwaltung
+Comment=Audiodateien für den tiptoi-Stift aussuchen, aufspielen und verwalten
+Exec=ttalternativ
+Icon=de.tafkardarso.ttalternativ
+Terminal=false
+StartupNotify=true
+StartupWMClass=de.tafkardarso.ttalternativ
+Categories=AudioVideo;Audio;Education;
+Keywords=stift;gme;hörbuch;kinder;audio;

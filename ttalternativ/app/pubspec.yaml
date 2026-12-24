@@ -1,0 +1,53 @@
+name: ttalternativ
+description: "TTAlternativ – Inhalte und Stift bequem verwalten"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+
+  path: ^1.9.1
+  crypto: ^3.0.8
+  path_provider: ^2.1.7
+  url_launcher: ^6.3.3
+  file_selector: ^1.1.0
+  flutter_soloud: ^5.6.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/katalog.json
+    - assets/himmel.png
+    - assets/oid_codes.bin
+    - assets/lizenzen.txt
+    - assets/icon/icon_256.png
+    - assets/icon/hicolor/
+  fonts:
+    - family: Exo2
+      fonts:
+        - asset: assets/fonts/Exo2-700-italic.ttf
+          weight: 700
+          style: italic
+        - asset: assets/fonts/Exo2-800-italic.ttf
+          weight: 800
+          style: italic
+    - family: Plex
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-400.ttf
+        - asset: assets/fonts/IBMPlexSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSans-700.ttf
+          weight: 700
